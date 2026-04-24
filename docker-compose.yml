@@ -1,0 +1,113 @@
+# ---------------------------------------------------------------------------
+# Second Brain MCP — self-host in 60 seconds.
+#
+# Quick start:
+#   1. cp .env.example .env           # fill in PUBLIC_URL, device secret, etc.
+#   2. mkdir -p data                  # SQLite lives here on the host
+#   3. docker compose up -d           # pulls + builds + starts
+#   4. open http://localhost:8467/health
+#
+# Services:
+#   backend   - Fastify API + SQLite, owns /data/brain.db.   Host port 8467.
+#   mcp-http  - MCP HTTP transport for Claude/Cursor/etc.    Host port 8468.
+#
+# Data:
+#   Host ./data is bind-mounted to /data inside `backend`. Your SQLite file
+#   lives at ./data/brain.db — back THAT up and you've backed up everything.
+#
+# Backup + restore:
+#   ./scripts/backup.sh      # snapshots ./data/brain.db -> ./data/backups/
+#   ./scripts/restore.sh FILE
+#
+# HTTPS (opt-in):
+#   docker compose -f docker-compose.yml -f docker-compose.https.yml up -d
+#   requires DOMAIN env var + DNS A record + ports 80/443 open.
+#
+# Dev overrides:
+#   cp docker-compose.override.yml.example docker-compose.override.yml
+#   Compose auto-merges override.yml on `up`. Override is gitignored.
+#
+# Resource limits:
+#   Not set by default — most self-hosters on a VPS don't want hard caps.
+#   To add: uncomment the `deploy.resources` blocks below. Under Compose v2
+#   non-swarm mode, use `mem_limit`/`cpus` at the service level instead.
+# ---------------------------------------------------------------------------
+
+name: secondbrain
+
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runtime-backend
+    image: secondbrain-backend:local
+    container_name: secondbrain-backend
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      # Container-internal defaults. .env wins for anything it sets.
+      NODE_ENV: production
+      PORT: "8467"
+      DATABASE_PATH: /data/brain.db
+    ports:
+      - "${BACKEND_BIND_HOST:-127.0.0.1}:8467:8467"
+    volumes:
+      - ./data:/data
+    # Locked-down FS. The app only needs to write to /data (volume) and /tmp.
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8467/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    # Uncomment to cap resources:
+    # mem_limit: 512m
+    # cpus: "1.0"
+
+  mcp-http:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runtime-mcp
+    image: secondbrain-mcp:local
+    container_name: secondbrain-mcp-http
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      MCP_HTTP_PORT: "8468"
+      # The MCP server talks to the backend over the internal docker network.
+      # Use the service name as the hostname.
+      SECONDBRAIN_BACKEND_URL: http://backend:8467
+      # SECONDBRAIN_DEVICE_ID / SECONDBRAIN_DEVICE_SECRET come from .env.
+    ports:
+      - "${MCP_BIND_HOST:-127.0.0.1}:8468:8468"
+    depends_on:
+      backend:
+        condition: service_healthy
+    read_only: true
+    tmpfs:
+      - /tmp:size=32m,mode=1777
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8468/health || curl -fsS http://127.0.0.1:8468/ || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    # mem_limit: 256m
+    # cpus: "0.5"
+
+networks:
+  default:
+    name: secondbrain
+    driver: bridge

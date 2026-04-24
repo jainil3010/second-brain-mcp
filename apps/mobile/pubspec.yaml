@@ -1,0 +1,32 @@
+name: secondbrain
+description: Second Brain MCP mobile client — share URLs and notes into your self-hosted brain.
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: '>=3.3.0 <4.0.0'
+  flutter: '>=3.19.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+  receive_sharing_intent: ^1.8.0
+  flutter_secure_storage: ^9.2.2
+  http: ^1.2.2
+  crypto: ^3.0.5
+  mobile_scanner: ^5.2.3
+  intl: ^0.19.0
+  url_launcher: ^6.3.1
+  shared_preferences: ^2.3.3
+  flutter_markdown: ^0.7.4+3
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true
+  # assets:
+  #   - assets/

@@ -1,0 +1,252 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+
+permissions:
+  contents: read
+
+jobs:
+  verify-version:
+    name: Verify tag matches package version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      major_minor: ${{ steps.v.outputs.major_minor }}
+      match: ${{ steps.v.outputs.match }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Extract versions
+        id: v
+        shell: bash
+        run: |
+          TAG="${GITHUB_REF#refs/tags/}"
+          VERSION="${TAG#v}"
+          PKG_VERSION="$(node -p "require('./packages/mcp-server/package.json').version")"
+          MAJOR_MINOR="$(echo "$VERSION" | awk -F. '{print $1"."$2}')"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "major_minor=$MAJOR_MINOR" >> "$GITHUB_OUTPUT"
+          if [ "$VERSION" = "$PKG_VERSION" ]; then
+            echo "match=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "match=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::tag version ($VERSION) does not match packages/mcp-server/package.json version ($PKG_VERSION); npm publish will be skipped."
+          fi
+
+  npm-publish:
+    name: Publish @secondbrain/mcp-server to npm
+    needs: verify-version
+    if: needs.verify-version.outputs.match == 'true'
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.32.1
+          run_install: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          registry-url: https://registry.npmjs.org
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build
+        run: pnpm -r build
+
+      - name: Publish with provenance
+        working-directory: packages/mcp-server
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: npm publish --access public --provenance
+
+  docker-publish:
+    name: Build and push multi-arch images to GHCR
+    needs: verify-version
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract metadata (backend)
+        id: meta-backend
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/secondbrain-mcp/secondbrain-backend
+          tags: |
+            type=raw,value=latest
+            type=raw,value=${{ needs.verify-version.outputs.version }}
+            type=raw,value=${{ needs.verify-version.outputs.major_minor }}
+
+      - name: Build and push backend image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          target: runtime-backend
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta-backend.outputs.tags }}
+          labels: ${{ steps.meta-backend.outputs.labels }}
+          cache-from: type=gha,scope=runtime-backend
+          cache-to: type=gha,mode=max,scope=runtime-backend
+
+      - name: Extract metadata (mcp)
+        id: meta-mcp
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/secondbrain-mcp/secondbrain-mcp
+          tags: |
+            type=raw,value=latest
+            type=raw,value=${{ needs.verify-version.outputs.version }}
+            type=raw,value=${{ needs.verify-version.outputs.major_minor }}
+
+      - name: Build and push mcp image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          target: runtime-mcp
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta-mcp.outputs.tags }}
+          labels: ${{ steps.meta-mcp.outputs.labels }}
+          cache-from: type=gha,scope=runtime-mcp
+          cache-to: type=gha,mode=max,scope=runtime-mcp
+
+  android-apk:
+    name: Build unsigned Android APK (best-effort)
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    outputs:
+      apk_built: ${{ steps.check.outputs.apk_built }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check Flutter app exists
+        id: exists
+        shell: bash
+        run: |
+          if [ -f apps/mobile/pubspec.yaml ]; then
+            echo "flutter=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "flutter=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::No Flutter app detected; skipping APK build."
+          fi
+
+      - name: Setup Java
+        if: steps.exists.outputs.flutter == 'true'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Flutter
+        if: steps.exists.outputs.flutter == 'true'
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Flutter pub get
+        if: steps.exists.outputs.flutter == 'true'
+        working-directory: apps/mobile
+        run: flutter pub get
+
+      - name: Build unsigned APK
+        if: steps.exists.outputs.flutter == 'true'
+        working-directory: apps/mobile
+        run: flutter build apk --release
+
+      - name: Verify APK artifact
+        id: check
+        if: steps.exists.outputs.flutter == 'true'
+        shell: bash
+        run: |
+          APK="apps/mobile/build/app/outputs/flutter-apk/app-release.apk"
+          if [ -f "$APK" ]; then
+            echo "apk_built=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "apk_built=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Upload APK artifact
+        if: steps.check.outputs.apk_built == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: secondbrain-android-apk
+          path: apps/mobile/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: warn
+          retention-days: 30
+
+  create-release:
+    name: Create GitHub Release
+    needs: [verify-version, npm-publish, docker-publish, android-apk]
+    if: always() && needs.verify-version.result == 'success'
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download APK artifact (best-effort)
+        if: needs.android-apk.result == 'success' && needs.android-apk.outputs.apk_built == 'true'
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: secondbrain-android-apk
+          path: ./release-assets
+
+      - name: List release assets
+        shell: bash
+        run: |
+          mkdir -p ./release-assets
+          ls -la ./release-assets || true
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: ${{ github.ref_name }}
+          generate_release_notes: true
+          draft: false
+          prerelease: false
+          fail_on_unmatched_files: false
+          files: |
+            release-assets/*.apk

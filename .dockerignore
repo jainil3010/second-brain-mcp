@@ -1,0 +1,67 @@
+# ---------------------------------------------------------------------------
+# .dockerignore — keep the build context small + reproducible.
+#
+# Everything listed here is NOT sent to the Docker daemon. This matters for:
+#   - build speed (less to upload + checksum)
+#   - image size (nothing accidentally COPY'd into the final image)
+#   - security (no .env, no .git history, no local SQLite DBs)
+# ---------------------------------------------------------------------------
+
+# node / pnpm artifacts (always reinstalled inside the image)
+**/node_modules
+**/.pnpm-store
+.pnpm-store
+
+# build output (we rebuild inside the image)
+**/dist
+**/build
+**/*.tsbuildinfo
+
+# VCS + editor
+.git
+.gitignore
+.gitattributes
+.github
+.vscode
+.idea
+*.swp
+.DS_Store
+
+# local env + secrets — NEVER ship these
+.env
+.env.*
+!.env.example
+
+# local SQLite data + backups
+data
+**/data/*.db
+**/data/*.db-journal
+**/data/*.db-wal
+**/data/*.db-shm
+**/data/backups
+
+# mobile app — not needed in backend/mcp images
+apps/mobile
+
+# docs + examples — live in the repo, not the image
+docs
+*.md
+!packages/mcp-server/README.md
+
+# CI + tooling config that isn't needed at build time
+.editorconfig
+.prettierrc*
+.eslintrc*
+.npmrc.local
+
+# logs + coverage
+**/coverage
+**/*.log
+npm-debug.log*
+
+# docker metadata — don't let compose files leak into the image
+docker-compose*.yml
+!docker-compose.override.yml.example
+Dockerfile*
+.dockerignore
+Caddyfile

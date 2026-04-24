@@ -1,0 +1,57 @@
+# deps
+node_modules/
+.pnpm-store/
+
+# build artifacts
+dist/
+build/
+*.tsbuildinfo
+
+# data + local state
+data/*.db
+data/*.db-journal
+data/*.db-wal
+data/*.db-shm
+data/backups/
+
+# env + secrets
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# mobile
+apps/mobile/.dart_tool/
+apps/mobile/.flutter-plugins
+apps/mobile/.flutter-plugins-dependencies
+apps/mobile/.packages
+apps/mobile/build/
+apps/mobile/ios/Pods/
+apps/mobile/ios/.symlinks/
+apps/mobile/ios/Flutter/Flutter.framework
+apps/mobile/ios/Flutter/flutter_export_environment.sh
+apps/mobile/ios/Runner.xcworkspace/xcuserdata/
+apps/mobile/ios/Runner.xcodeproj/xcuserdata/
+apps/mobile/android/.gradle/
+apps/mobile/android/local.properties
+apps/mobile/android/app/release/
+apps/mobile/android/gradle/
+apps/mobile/android/gradlew
+apps/mobile/android/gradlew.bat
+
+# editors
+.vscode/
+.idea/
+*.swp
+.DS_Store
+
+# coverage + logs
+coverage/
+*.log
+npm-debug.log*
+
+# docker local overrides
+docker-compose.override.yml
+
+# flutter pubspec.lock: committed
+!apps/mobile/pubspec.lock

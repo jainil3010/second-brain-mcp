@@ -1,0 +1,62 @@
+# ---------------------------------------------------------------------------
+# Caddyfile — reverse proxy + automatic HTTPS for Second Brain.
+#
+# {$DOMAIN} is injected from the `caddy` service's environment. Set it via:
+#   export DOMAIN=brain.example.com
+# before running `docker compose -f ... up -d`.
+#
+# Routes:
+#   /mcp, /mcp/*  -> mcp-http:8468   (MCP HTTP transport)
+#   everything else -> backend:8467  (Fastify API)
+# ---------------------------------------------------------------------------
+
+{
+	# Global options
+	email {$CADDY_ACME_EMAIL}
+	acme_ca {$CADDY_ACME_CA}
+	# Sensible defaults; uncomment to tune:
+	# servers {
+	#   protocols h1 h2 h3
+	# }
+}
+
+{$DOMAIN} {
+	encode zstd gzip
+
+	# Security headers — Caddy is already pretty good out of the box; this
+	# hardens the defaults a touch.
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options    "nosniff"
+		X-Frame-Options           "DENY"
+		Referrer-Policy           "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	# MCP HTTP transport — long-lived connections, disable buffering.
+	handle_path /mcp/* {
+		reverse_proxy mcp-http:8468 {
+			flush_interval -1
+			transport http {
+				read_timeout  1h
+				write_timeout 1h
+			}
+		}
+	}
+	handle /mcp {
+		reverse_proxy mcp-http:8468 {
+			flush_interval -1
+		}
+	}
+
+	# Everything else -> backend API.
+	handle {
+		reverse_proxy backend:8467
+	}
+
+	log {
+		output stdout
+		format console
+		level  INFO
+	}
+}

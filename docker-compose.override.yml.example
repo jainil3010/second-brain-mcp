@@ -1,0 +1,63 @@
+# ---------------------------------------------------------------------------
+# docker-compose.override.yml.example
+#
+# Copy this file to `docker-compose.override.yml` and tweak for local dev.
+# Compose auto-merges `docker-compose.override.yml` on `docker compose up`,
+# and the real override file is gitignored, so your local tweaks stay local.
+#
+#   cp docker-compose.override.yml.example docker-compose.override.yml
+#   docker compose up --build
+#
+# What this gives you:
+#   - Bind-mounted source for live reload (via tsx watch).
+#   - NODE_ENV=development + debug logging.
+#   - Node inspector exposed on 9229 (backend) / 9230 (mcp-http).
+#   - read_only disabled so tsx/vite/etc can write caches.
+# ---------------------------------------------------------------------------
+
+services:
+  backend:
+    build:
+      target: deps # stop at the `deps` stage so devDeps + tsx are present
+    # Override the prod CMD to run tsx watch against the source tree.
+    command: ["pnpm", "--filter", "@secondbrain/backend", "dev"]
+    environment:
+      NODE_ENV: development
+      LOG_LEVEL: debug
+      NODE_OPTIONS: "--enable-source-maps --inspect=0.0.0.0:9229"
+    working_dir: /repo
+    volumes:
+      - ./packages/backend:/repo/packages/backend
+      - ./packages/shared:/repo/packages/shared
+      - ./tsconfig.base.json:/repo/tsconfig.base.json:ro
+      - ./data:/data
+      # Anonymous volumes preserve node_modules inside the image so they don't
+      # get shadowed by the host bind mount above.
+      - /repo/packages/backend/node_modules
+      - /repo/node_modules
+    ports:
+      - "127.0.0.1:8467:8467"
+      - "127.0.0.1:9229:9229" # Node inspector
+    read_only: false
+    # Healthcheck still runs against the real /health endpoint.
+
+  mcp-http:
+    build:
+      target: deps
+    command: ["pnpm", "--filter", "@secondbrain/mcp-server", "dev"]
+    environment:
+      NODE_ENV: development
+      LOG_LEVEL: debug
+      SECONDBRAIN_BACKEND_URL: http://backend:8467
+      NODE_OPTIONS: "--enable-source-maps --inspect=0.0.0.0:9230"
+    working_dir: /repo
+    volumes:
+      - ./packages/mcp-server:/repo/packages/mcp-server
+      - ./packages/shared:/repo/packages/shared
+      - ./tsconfig.base.json:/repo/tsconfig.base.json:ro
+      - /repo/packages/mcp-server/node_modules
+      - /repo/node_modules
+    ports:
+      - "127.0.0.1:8468:8468"
+      - "127.0.0.1:9230:9230" # Node inspector
+    read_only: false

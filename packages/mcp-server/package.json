@@ -1,0 +1,41 @@
+{
+  "name": "@secondbrain/mcp-server",
+  "version": "0.1.0-dev",
+  "private": false,
+  "description": "Model Context Protocol server that exposes your Second Brain to Claude Desktop, Cursor, Claude Code, and other MCP clients.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "bin": {
+    "secondbrain-mcp": "./dist/stdio.js",
+    "secondbrain-mcp-http": "./dist/http.js",
+    "secondbrain-cli": "./dist/cli.js"
+  },
+  "files": ["dist", "README.md"],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "dev": "tsx watch src/stdio.ts",
+    "start:stdio": "node dist/stdio.js",
+    "start:http": "node dist/http.js",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "lint": "tsc --noEmit",
+    "clean": "rm -rf dist"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.0.4",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "@types/node": "^22.9.0",
+    "tsx": "^4.19.2",
+    "vitest": "^2.1.5"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "claude",
+    "second-brain",
+    "knowledge-base"
+  ]
+}

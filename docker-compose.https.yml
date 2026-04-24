@@ -1,0 +1,68 @@
+# ---------------------------------------------------------------------------
+# HTTPS overlay — Caddy 2 sidecar with automatic Let's Encrypt.
+#
+# Usage:
+#   export DOMAIN=brain.example.com
+#   docker compose -f docker-compose.yml -f docker-compose.https.yml up -d
+#
+# Prerequisites:
+#   1. DNS A (and optionally AAAA) record for $DOMAIN points to this host.
+#   2. Ports 80 and 443 are open to the public internet (Let's Encrypt HTTP-01
+#      challenge needs :80 reachable).
+#   3. $DOMAIN is exported before `docker compose up` — Caddy reads it from
+#      the Caddyfile via {$DOMAIN}.
+#
+# What this does:
+#   - Publishes Caddy on host :80 and :443 instead of exposing backend/mcp
+#     directly. The backend/mcp ports on 127.0.0.1 stay as-is for local use.
+#   - Caddy terminates TLS and reverse-proxies:
+#         https://$DOMAIN/            -> backend:8467
+#         https://$DOMAIN/mcp         -> mcp-http:8468
+#   - Certificates + ACME state persist in the `caddy_data` + `caddy_config`
+#     named volumes, so certs survive `compose down`.
+#
+# Rate limits: Let's Encrypt is strict. If you're testing, set
+# CADDY_ACME_CA=https://acme-staging-v02.api.letsencrypt.org/directory.
+# ---------------------------------------------------------------------------
+
+services:
+  caddy:
+    image: caddy:2
+    container_name: secondbrain-caddy
+    restart: unless-stopped
+    environment:
+      DOMAIN: "${DOMAIN:?DOMAIN must be set, e.g. DOMAIN=brain.example.com}"
+      CADDY_ACME_CA: "${CADDY_ACME_CA:-https://acme-v02.api.letsencrypt.org/directory}"
+      CADDY_ACME_EMAIL: "${CADDY_ACME_EMAIL:-}"
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp" # HTTP/3
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      backend:
+        condition: service_healthy
+      mcp-http:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:2019/config/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  # When running behind Caddy you usually DON'T want to publish 8467/8468
+  # to the internet too. Keep them on loopback only (the default in the base
+  # compose). Nothing to override here unless you want to fully unpublish:
+  #
+  # backend:
+  #   ports: []
+  # mcp-http:
+  #   ports: []
+
+volumes:
+  caddy_data:
+  caddy_config:
