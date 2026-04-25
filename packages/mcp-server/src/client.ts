@@ -34,7 +34,10 @@ export class BackendClient {
     const bodyString = body === undefined ? "" : JSON.stringify(body);
     const ts = Math.floor(Date.now() / 1000);
     const bodyDigest = createHash("sha256").update(bodyString).digest("hex");
-    const payload = `${ts}.${method}.${path}.${bodyDigest}`;
+    // Sign over path only (no query string) to match the backend's HMAC
+    // verification which strips the query before computing the expected sig.
+    const signedPath = path.split("?")[0] ?? path;
+    const payload = `${ts}.${method}.${signedPath}.${bodyDigest}`;
     const signature = createHmac("sha256", Buffer.from(this.cfg.secretKey, "utf8"))
       .update(payload)
       .digest("hex");

@@ -70,7 +70,9 @@ describe("BackendClient", () => {
     const ts = Number.parseInt(headers["x-timestamp"]!, 10);
     expect(Number.isFinite(ts)).toBe(true);
 
-    const expected = expectedSignature(CFG.secretKey, ts, "GET", "/search?q=rust", "");
+    // Backend strips query string from path before HMAC verification, so the
+    // client signs over the path without query — they must match.
+    const expected = expectedSignature(CFG.secretKey, ts, "GET", "/search", "");
     expect(headers.authorization).toBe(`Bearer ${expected}`);
   });
 
