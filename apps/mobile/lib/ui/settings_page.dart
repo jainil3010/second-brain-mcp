@@ -47,7 +47,7 @@ class SettingsPage extends StatelessWidget {
       body: ListView(
         children: [
           const SizedBox(height: 8),
-          _SectionHeader(text: 'Backend'),
+          const _SectionHeader(text: 'Backend'),
           _CopyTile(
             title: 'Backend URL',
             value: config.backendUrl,
@@ -65,7 +65,7 @@ class SettingsPage extends StatelessWidget {
               icon: Icons.badge_outlined,
             ),
           const Divider(),
-          _SectionHeader(text: 'Danger zone'),
+          const _SectionHeader(text: 'Danger zone'),
           ListTile(
             leading: Icon(Icons.link_off, color: theme.colorScheme.error),
             title: Text(

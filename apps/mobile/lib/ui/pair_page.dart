@@ -137,7 +137,7 @@ class _PairPageState extends State<PairPage> {
                           child: Container(
                             decoration: BoxDecoration(
                               border: Border.all(
-                                color: theme.colorScheme.primary.withOpacity(0.9),
+                                color: theme.colorScheme.primary.withValues(alpha: 0.9),
                                 width: 3,
                               ),
                               borderRadius: BorderRadius.circular(16),

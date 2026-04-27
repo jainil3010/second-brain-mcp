@@ -7,7 +7,9 @@ plugins {
 
 android {
     namespace = "com.secondbrain.app"
-    compileSdk = 34
+    // Bumped 34 -> 36 because androidx.core:1.17.0 (pulled in transitively
+    // via mobile_scanner / receive_sharing_intent) requires SDK 36.
+    compileSdk = 36
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
@@ -21,8 +23,8 @@ android {
 
     defaultConfig {
         applicationId = "com.secondbrain.app"
-        minSdk = 23
-        targetSdk = 34
+        minSdk = flutter.minSdkVersion
+        targetSdk = 36
         versionCode = flutter.versionCode
         versionName = flutter.versionName
     }
