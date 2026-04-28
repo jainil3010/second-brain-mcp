@@ -21,7 +21,7 @@ plugins {
     // Bumped 8.3.0 -> 8.9.1 to satisfy androidx.core:1.17.0 transitive
     // requirement. Pair with compileSdk = 36 in app/build.gradle.kts.
     id("com.android.application") version "8.9.1" apply false
-    id("org.jetbrains.kotlin.android") version "2.0.21" apply false
+    id("org.jetbrains.kotlin.android") version "2.3.21" apply false
 }
 
 include(":app")
