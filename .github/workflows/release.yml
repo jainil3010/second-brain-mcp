@@ -128,7 +128,7 @@ jobs:
         id: meta-mcp
         uses: docker/metadata-action@v5
         with:
-          images: ghcr.io/secondbrain-mcp/secondbrain-mcp
+          images: ghcr.io/jainil3010/second-brain-mcp
           tags: |
             type=raw,value=latest
             type=raw,value=${{ needs.verify-version.outputs.version }}

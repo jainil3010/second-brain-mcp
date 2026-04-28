@@ -59,8 +59,8 @@ Every "AI second brain" out there (Reseek, Otio, remio, MyMind, Readwise Reader)
 ### Option A — Docker (recommended)
 
 ```bash
-git clone https://github.com/secondbrain-mcp/secondbrain-mcp.git
-cd secondbrain-mcp
+git clone https://github.com/jainil3010/second-brain-mcp.git
+cd second-brain-mcp
 cp .env.example .env       # edit if you want to customize ports
 docker compose up -d
 ```

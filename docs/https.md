@@ -13,8 +13,8 @@ For self-hosting on a public VPS with a real domain.
 ## Setup
 
 ```bash
-git clone https://github.com/secondbrain-mcp/secondbrain-mcp.git
-cd secondbrain-mcp
+git clone https://github.com/jainil3010/second-brain-mcp.git
+cd second-brain-mcp
 cp .env.example .env
 ```
 

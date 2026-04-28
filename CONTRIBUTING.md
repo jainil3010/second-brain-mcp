@@ -11,8 +11,8 @@ Thanks for wanting to help. This project is solo-maintained right now — every 
 ## Dev setup
 
 ```bash
-git clone https://github.com/secondbrain-mcp/secondbrain-mcp.git
-cd secondbrain-mcp
+git clone https://github.com/jainil3010/second-brain-mcp.git
+cd second-brain-mcp
 pnpm install
 pnpm -r test
 ```
@@ -29,7 +29,7 @@ In rough order of leverage:
 4. **Chrome / Firefox extension.** Desktop "save to brain" button with right-click menu.
 5. **Docs.** Every confusing README section you fix is a new contributor retained.
 
-Check the [Issues tab](https://github.com/secondbrain-mcp/secondbrain-mcp/issues) for `good first issue` and `help wanted` labels.
+Check the [Issues tab](https://github.com/jainil3010/second-brain-mcp/issues) for `good first issue` and `help wanted` labels.
 
 ## Before you open a PR
 
@@ -109,6 +109,6 @@ CI publishes npm + ghcr.io Docker images + GitHub Release notes automatically.
 
 ## Getting stuck
 
-Open a [Discussion](https://github.com/secondbrain-mcp/secondbrain-mcp/discussions) rather than an issue if you're not sure whether something is a bug. Discussions are searchable and help future contributors.
+Open a [Discussion](https://github.com/jainil3010/second-brain-mcp/discussions) rather than an issue if you're not sure whether something is a bug. Discussions are searchable and help future contributors.
 
 Thanks again. Ship something people want.

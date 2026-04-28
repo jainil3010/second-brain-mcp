@@ -64,7 +64,7 @@ export async function extractUrl(
       headers: {
         // Present as a generic browser; many sites 403 default fetch UA
         "user-agent":
-          "Mozilla/5.0 (compatible; SecondBrainBot/0.1; +https://github.com/secondbrain-mcp/secondbrain-mcp)",
+          "Mozilla/5.0 (compatible; SecondBrainBot/0.1; +https://github.com/jainil3010/second-brain-mcp)",
         accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
       },
     });

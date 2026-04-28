@@ -90,7 +90,7 @@ export async function buildServer(opts: BuildOptions = {}): Promise<BuiltServer>
   app.get("/", async () => ({
     name: "secondbrain-mcp backend",
     version: "0.1.0-dev",
-    docs: "https://github.com/secondbrain-mcp/secondbrain-mcp",
+    docs: "https://github.com/jainil3010/second-brain-mcp",
   }));
 
   // HMAC auth for everything that isn't explicitly whitelisted.
