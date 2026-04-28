@@ -103,7 +103,7 @@ jobs:
 
       - name: Extract metadata (backend)
         id: meta-backend
-        uses: docker/metadata-action@v5
+        uses: docker/metadata-action@v6
         with:
           images: ghcr.io/secondbrain-mcp/secondbrain-backend
           tags: |
@@ -126,7 +126,7 @@ jobs:
 
       - name: Extract metadata (mcp)
         id: meta-mcp
-        uses: docker/metadata-action@v5
+        uses: docker/metadata-action@v6
         with:
           images: ghcr.io/jainil3010/second-brain-mcp
           tags: |
